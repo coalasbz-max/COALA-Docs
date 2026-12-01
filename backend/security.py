@@ -6,12 +6,12 @@ from supabase_client import supabase
 bearer_scheme = HTTPBearer()
 
 
-def get_current_admin(
+def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)
 ):
     token = credentials.credentials
 
-    # Vérifier le token auprès de Supabase Auth
+    # Vérifier le jeton auprès de Supabase Auth
     try:
         response = supabase.auth.get_user(token)
         user = response.user
@@ -27,7 +27,7 @@ def get_current_admin(
             detail="Utilisateur non authentifié."
         )
 
-    # Vérifier le profil et le rôle dans la base de données
+    # Récupérer le profil et le rôle
     try:
         profile_response = (
             supabase.table("profiles")
@@ -37,7 +37,9 @@ def get_current_admin(
             .execute()
         )
         profile = profile_response.data
-    except Exception:
+
+    except Exception as e:
+        print("ERREUR LECTURE PROFIL SUPABASE :", repr(e))
         raise HTTPException(
             status_code=403,
             detail="Profil introuvable ou accès refusé."
@@ -49,10 +51,53 @@ def get_current_admin(
             detail="Compte désactivé."
         )
 
-    if profile.get("role") != "admin":
+    return {
+        "user": user,
+        "profile": profile
+    }
+
+
+def get_current_admin(
+    current=Depends(get_current_user)
+):
+    # Vérifier que l'utilisateur est administrateur
+    if current["profile"].get("role") != "admin":
         raise HTTPException(
             status_code=403,
             detail="Accès réservé à l'administrateur."
         )
 
-    return user
+    return current["user"]
+
+
+def get_accessible_category_ids(current):
+    """
+    Retourne les catégories accessibles à l'utilisateur connecté.
+    """
+
+    user = current["user"]
+    role = current["profile"].get("role")
+
+    if role in ["admin", "direction"]:
+        response = (
+            supabase.table("categories")
+            .select("id")
+            .execute()
+        )
+
+        return [category["id"] for category in response.data]
+
+    if role == "service":
+        response = (
+            supabase.table("profile_categories")
+            .select("category_id")
+            .eq("profile_id", user.id)
+            .execute()
+        )
+
+        return [item["category_id"] for item in response.data]
+
+    raise HTTPException(
+        status_code=403,
+        detail="Rôle utilisateur non autorisé."
+    )
