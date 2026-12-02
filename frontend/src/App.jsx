@@ -1044,17 +1044,17 @@ if (!isLoggedIn) {
   }}
 >
  <span className="service-icon">
-  {category.name === "Production" ? "📦" :
-   category.name === "Informatique" ? "💻" :
-   category.name === "Technoplast" ? "🫧" :
-   category.name === "Motors" ? "⚙️" :
-   category.name.includes("Achat") ? "🛒" :
-   category.name === "SAV" ? "🛠️" :
-   category.name === "Commercial" ? "💼" :
-   category.name === "Finance et Comptabilité" ? "💰" :
-   category.name === "Ressources humaines" ? "👥" :
-   category.name === "Qualité" ? "✓" :
-   category.name === "Maintenance" ? "🔧" : "📁"}
+  {category.name === "TSCE" ? "🏢" :
+category.name === "Recouvrement et contentieux" ? "⚖️" :
+category.name === "Amélioration, productivité et innovation" ? "💡" :
+category.name === "Production" ? "🏭" :
+category.name === "Maintenance et Sécurité" ? "🔧" :
+category.name === "Informatique" ? "💻" :
+category.name === "Finance" ? "💰" :
+category.name === "Commercial" ? "🤝" :
+category.name === "Bureau d'Etudes et Qualité" ? "📐" :
+category.name === "Administratif, Juridique et QSE" ? "📋" :
+category.name === "Achat" ? "🛒" : "📁"}
 </span>
   <div className="service-details">
     <span className="service-name">{category.name}</span>
@@ -2030,20 +2030,17 @@ console.log("Erreur consultation :", viewError);
           Catégories autorisées
           {isEditingUser && editUserRole === "service" ? (
             <div className="edit-user-categories">
-              {[
-                "Production",
-                "Informatique",
-                "Technoplast",
-                "Motors",
-                "Achat Local",
-                "Achat Import",
-                "SAV",
-                "Commercial",
-                "Finance et Comptabilité",
-                "Ressources humaines",
-                "Qualité",
-                "Maintenance",
-                "Autres",
+              {["TSCE",
+  "Recouvrement et contentieux",
+  "Amélioration, productivité et innovation",
+  "Production",
+  "Maintenance et Sécurité",
+  "Informatique",
+  "Finance",
+  "Commercial",
+  "Bureau d'Etudes et Qualité",
+  "Administratif, Juridique et QSE",
+  "Achat",
               ].map((category) => (
                 <label key={category}>
                   <input
