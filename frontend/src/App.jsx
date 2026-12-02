@@ -28,6 +28,11 @@ const [isLoadingRecentViews, setIsLoadingRecentViews] = useState(false);
   const [typeFilter, setTypeFilter] = useState("Tous");
   const [categoryFilter, setCategoryFilter] = useState("Tous");
   const [showForm, setShowForm] = useState(false);
+  const [showBulkImport, setShowBulkImport] = useState(false);
+const [bulkFiles, setBulkFiles] = useState([]);
+const [isBulkImporting, setIsBulkImporting] = useState(false);
+const [bulkProgress, setBulkProgress] = useState(0);
+const [bulkResults, setBulkResults] = useState([]);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [isCheckingSession, setIsCheckingSession] = useState(true);
@@ -496,7 +501,236 @@ const handleUpdateUser = async () => {
     setIsUpdatingUser(false);
   }
 };
- 
+ const handleBulkFolderSelection = (event) => {
+  const files = Array.from(event.target.files || []);
+
+  const allowedExtensions = /\.(pdf|doc|docx|png|jpg|jpeg|webp)$/i;
+
+  const selectedFiles = files
+    .filter((file) => allowedExtensions.test(file.name))
+    .map((file) => ({
+      file,
+      relativePath: file.webkitRelativePath,
+    }));
+
+  setBulkFiles(selectedFiles);
+  setBulkResults([]);
+  setBulkProgress(0);
+};
+const prepareBulkImport = async () => {
+  const normalize = (value) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+
+  const { data: existingDocs, error } = await supabase
+    .from("documents")
+    .select("title, category_id, document_type");
+
+  if (error) {
+    alert("Erreur lors de la vérification des doublons : " + error.message);
+    return;
+  }
+
+  const seen = new Set(
+    (existingDocs || []).map((doc) =>
+      `${doc.category_id}|${doc.document_type}|${normalize(doc.title)}`
+    )
+  );
+
+  const results = bulkFiles.map((item) => {
+    const parts = item.relativePath.split("/");
+    const folders = parts.slice(1, -1);
+
+    const typeFolder = folders.find(
+      (folder) => ["NS", "IT"].includes(folder.toUpperCase())
+    );
+
+    const serviceFolder = folders.find((folder) =>
+      categories.some(
+        (category) =>
+          normalize(category.name) === normalize(folder)
+      )
+    );
+
+    const category = categories.find(
+      (category) =>
+        serviceFolder &&
+        normalize(category.name) === normalize(serviceFolder)
+    );
+
+    const type = typeFolder?.toUpperCase() || "";
+
+    const key = category && type
+      ? `${category.id}|${type}|${normalize(item.file.name)}`
+      : "";
+
+    const duplicate = Boolean(key && seen.has(key));
+
+    if (key) seen.add(key);
+
+    return {
+      file: item.file,
+      title: item.file.name,
+      categoryId: category?.id || "",
+      categoryName: category?.name || "",
+      type,
+      valid: Boolean(category && type && !duplicate),
+      status: duplicate
+        ? "Doublon détecté — non importable"
+        : category && type
+          ? "Prêt à importer"
+          : "Service ou type non reconnu",
+    };
+  });
+
+  setBulkResults(results);
+};
+const uploadBulkDocuments = async () => {
+  if (currentUser?.role !== "admin") {
+    alert("Seul l'administrateur peut importer des documents.");
+    return;
+  }
+
+  const validFiles = bulkResults.filter(
+    (item) => item.valid
+  );
+
+  if (validFiles.length === 0) {
+    alert("Aucun document valide à importer.");
+    return;
+  }
+
+  setIsBulkImporting(true);
+  setBulkProgress(0);
+
+  const { data: existingDocuments, error } = await supabase
+    .from("documents")
+    .select("reference");
+
+  if (error) {
+    alert("Impossible de récupérer les références : " + error.message);
+    setIsBulkImporting(false);
+    return;
+  }
+
+  const counters = { IT: 0, NS: 0 };
+
+  (existingDocuments || []).forEach((doc) => {
+    const match = (doc.reference || "").match(/^(IT|NS)-(\d+)$/);
+    if (match) {
+      counters[match[1]] = Math.max(
+        counters[match[1]],
+        Number(match[2])
+      );
+    }
+  });
+
+  const importedDocuments = [];
+  const results = [];
+
+  for (let i = 0; i < validFiles.length; i++) {
+    const item = validFiles[i];
+    const reference =
+      `${item.type}-${String(++counters[item.type]).padStart(3, "0")}`;
+
+    const safeFileName = item.file.name.replace(
+      /[^a-zA-Z0-9._-]/g,
+      "_"
+    );
+
+    const filePath =
+      `${item.categoryId}/${reference}_${safeFileName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("coala-documents")
+      .upload(filePath, item.file, {
+        contentType: item.file.type || undefined,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      results.push({
+        title: item.title,
+        status: "Échec : " + uploadError.message,
+      });
+    } else {
+      const { data: savedDocument, error: insertError } = await supabase
+        .from("documents")
+        .insert({
+          reference,
+          title: item.title,
+          document_type: item.type,
+          category_id: item.categoryId,
+          document_date: new Date().toISOString().slice(0, 10),
+          file_path: filePath,
+        })
+        .select()
+        .single();
+
+      if (insertError) {
+        await supabase.storage
+          .from("coala-documents")
+          .remove([filePath]);
+
+        results.push({
+          title: item.title,
+          status: "Échec : " + insertError.message,
+        });
+      } else {
+        importedDocuments.push({
+          id: savedDocument.id,
+          reference: savedDocument.reference,
+          title: savedDocument.title,
+          type: savedDocument.document_type,
+          category: item.categoryName,
+          categoryId: savedDocument.category_id,
+          date: savedDocument.document_date,
+          fileName: savedDocument.title,
+          fileData: "",
+          fileType: item.file.type,
+          file_path: savedDocument.file_path,
+          createdAt: savedDocument.created_at,
+        });
+
+        results.push({
+          title: item.title,
+          status: "Importé avec succès",
+        });
+      }
+    }
+
+    setBulkProgress(i + 1);
+  }
+
+  setDocuments((previous) => [
+    ...importedDocuments,
+    ...previous,
+  ]);
+
+  setBulkResults((previous) =>
+    previous.map((item) => ({
+      ...item,
+      status: results.find((result) => result.title === item.title)?.status
+        || item.status,
+    }))
+  );
+
+  setIsBulkImporting(false);
+
+alert(
+  `${importedDocuments.length} document(s) importé(s) sur ${validFiles.length}.`
+);
+
+if (importedDocuments.length === validFiles.length) {
+  setBulkFiles([]);
+  setBulkResults([]);
+  setBulkProgress(0);
+  setShowBulkImport(false);
+}
+};
 
 const addDocument = async (event) => {
   event.preventDefault();
@@ -1171,10 +1405,18 @@ category.name === "Achat" ? "🛒" : "📁"}
                 <button className="primary-button" onClick={() => setShowForm(!showForm)}>
                   + Ajouter un document
                 </button>
+                <button
+  className="primary-button"
+  type="button"
+  onClick={() => setShowBulkImport(true)}
+>
+  Importer un dossier complet
+</button>
               </div>
 
               
 {showForm && (
+  
   <div
     className="modal-overlay"
     onClick={() => setShowForm(false)}
@@ -1284,6 +1526,101 @@ category.name === "Achat" ? "🛒" : "📁"}
         </button>
       </div>
     </form>
+  </div>
+)}
+{showBulkImport && (
+  <div
+    className="modal-overlay"
+    onClick={() => {
+      if (!isBulkImporting) setShowBulkImport(false);
+    }}
+  >
+    <div
+      className="document-form modal-form"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="modal-title">
+        <div>
+          <span className="eyebrow">COALA DOCS</span>
+          <h2>Importation de documents</h2>
+          <p>Sélectionnez le dossier principal « Documents COALA ».</p>
+        </div>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => setShowBulkImport(false)}
+          disabled={isBulkImporting}
+        >
+          Fermer
+        </button>
+      </div>
+
+      <label>
+        Sélectionner le dossier
+        <input
+          type="file"
+          webkitdirectory=""
+          directory=""
+          multiple
+          onChange={handleBulkFolderSelection}
+          disabled={isBulkImporting}
+        />
+      </label>
+
+      <p>{bulkFiles.length} fichier(s) PDF ou Word détecté(s).</p>
+
+      <button
+        type="button"
+        className="primary-button"
+        onClick={prepareBulkImport}
+        disabled={bulkFiles.length === 0 || isBulkImporting}
+      >
+        Analyser les fichiers
+      </button>
+
+      {bulkResults.length > 0 && (
+        <>
+          <h3>Aperçu de l'importation</h3>
+
+          <p>
+            {bulkResults.filter((item) => item.valid).length} document(s)
+            reconnu(s) sur {bulkResults.length}.
+          </p>
+
+          <div className="bulk-results">
+            {bulkResults.map((item, index) => (
+              <div key={`${item.title}-${index}`}>
+                <strong>{item.title}</strong>
+                <p>
+                  Service : {item.categoryName || "Non reconnu"} |
+                  Type : {item.type || "Non reconnu"}
+                </p>
+                <p>{item.status}</p>
+              </div>
+            ))}
+          </div>
+
+          {isBulkImporting && (
+            <p>
+              Importation : {bulkProgress} /{" "}
+              {bulkResults.filter((item) => item.valid).length}
+            </p>
+          )}
+
+          <button
+            type="button"
+            className="primary-button"
+            onClick={uploadBulkDocuments}
+            disabled={
+              isBulkImporting ||
+              !bulkResults.some((item) => item.valid)
+            }
+          >
+            {isBulkImporting ? "Importation en cours..." : "Importer les documents"}
+          </button>
+        </>
+      )}
+    </div>
   </div>
 )}
 {documentToDelete && (
