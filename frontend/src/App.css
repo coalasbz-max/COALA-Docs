@@ -3306,3 +3306,171 @@ justify-content: center;
     opacity: 1;
   }
 }
+/* Design moderne - Importation en masse */
+.bulk-import-modal {
+  max-width: 760px !important;
+  padding: 32px !important;
+  border-radius: 22px !important;
+  box-shadow: 0 25px 70px rgba(0, 45, 55, 0.25) !important;
+}
+
+.bulk-import-modal .modal-title {
+  align-items: center;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #e3edef;
+}
+
+.bulk-import-modal .modal-title h2 {
+  font-size: 25px;
+  font-weight: 750;
+  color: #075b68;
+}
+
+.bulk-import-modal .modal-title p {
+  font-size: 14px;
+  color: #71858b;
+}
+
+.bulk-import-modal label {
+  display: block;
+  padding: 22px;
+  border: 2px dashed #36b9c8;
+  border-radius: 17px;
+  background: #effbfc;
+  color: #075b68;
+  text-align: center;
+  font-weight: 600;
+}
+
+.bulk-import-modal input[type="file"] {
+  display: block;
+  width: 100%;
+  margin-top: 15px;
+  padding: 12px;
+  border: 1px solid #d5e8eb;
+  border-radius: 10px;
+  background: white;
+}
+
+.bulk-import-modal > p {
+  margin: 18px 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #e7f7f8;
+  color: #075b68;
+  text-align: center;
+  font-weight: 600;
+}
+
+.bulk-import-modal > button {
+  min-height: 44px;
+  margin: 5px;
+  border-radius: 11px;
+  font-weight: 650;
+  transition: all 0.2s ease;
+}
+
+.bulk-import-modal > button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(7, 91, 104, 0.15);
+}
+
+@media (max-width: 650px) {
+  .bulk-import-modal {
+    padding: 20px !important;
+  }
+
+  .bulk-import-modal .modal-title h2 {
+    font-size: 20px;
+  }
+
+  .bulk-import-modal > button {
+    width: 100%;
+    margin: 5px 0;
+  }
+}
+
+/* Harmonisation avec les couleurs COALA DOCS */
+.bulk-import-modal .modal-title h2 {
+  color: #064550 !important;
+}
+
+.bulk-import-modal label {
+  background: #f3f8f8 !important;
+  border-color: #075b68 !important;
+  color: #064550 !important;
+}
+
+.bulk-import-modal input[type="file"] {
+  background: #ffffff !important;
+  color: #064550 !important;
+}
+
+/* Personnalisation du bouton de sélection des fichiers */
+.bulk-import-modal input[type="file"]::file-selector-button {
+  background: #075b68 !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 7px;
+  padding: 9px 13px;
+  margin-right: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bulk-import-modal input[type="file"]::file-selector-button:hover {
+  background: #064550 !important;
+}
+
+.bulk-import-modal > p {
+  background: #edf5f5 !important;
+  color: #064550 !important;
+}
+.bulk-close-button {
+  background: #0b7180 !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 8px !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  font-size: 25px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  cursor: pointer;
+}
+
+.bulk-close-button:hover {
+  background: #075b68 !important;
+  color: #ffffff !important;
+}
+
+.bulk-close-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.bulk-close-button {
+  min-width: 40px !important;
+  width: 40px;
+  height: 40px;
+  padding: 0 !important;
+  font-size: 24px;
+  line-height: 1;
+}
+.bulk-import-modal .modal-title .bulk-close-button {
+  background-color: #0b7180 !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+
+.bulk-import-modal .modal-title .bulk-close-button:hover {
+  background-color: #075b68 !important;
+  color: #ffffff !important;
+}
+.library-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}

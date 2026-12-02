@@ -63,14 +63,14 @@ const [editUserActive, setEditUserActive] = useState(true);
 const [editUserCategories, setEditUserCategories] = useState([]);
 const [isUpdatingUser, setIsUpdatingUser] = useState(false);
 const [editUserError, setEditUserError] = useState("");
-const [successMessage, setSuccessMessage] = useState(false);
+const [successMessage, setSuccessMessage] = useState("");
 const [deleteMessage, setDeleteMessage] = useState(false);
 
 useEffect(() => {
   if (!successMessage) return;
 
   const timer = setTimeout(() => {
-    setSuccessMessage(false);
+    setSuccessMessage("");
   }, 2000);
 
   return () => clearTimeout(timer);
@@ -100,7 +100,7 @@ const [recentlyViewed, setRecentlyViewed] = useState(() => {
  const [form, setForm] = useState({
     type: "IT",
     category: "Informatique",
-    categoryId: "fe43edeb-f351-4eef-82fc-456ec5ca4713",
+    categoryId: "8c2c1dbd-a4a0-4737-929a-1d706f55300c",
     date: new Date().toISOString().slice(0, 10),
 
     fileName: "",
@@ -732,7 +732,7 @@ const uploadBulkDocuments = async () => {
 
   setIsBulkImporting(false);
 
-alert(
+setSuccessMessage(
   `${importedDocuments.length} document(s) importé(s) sur ${validFiles.length}.`
 );
 
@@ -849,7 +849,9 @@ const safeFileName = form.file.name.replace(
 return;
   }
 
+
   // 7. Ajouter le document à la bibliothèque
+
   const newDocument = {
     id: savedDocument.id,
     reference: savedDocument.reference,
@@ -874,7 +876,7 @@ return;
   setForm({
     type: "IT",
     category: "Informatique",
-    categoryId: "fe43edeb-f351-4eef-82fc-456ec5ca4713",
+    categoryId: "8c2c1dbd-a4a0-4737-929a-1d706f55300c",
     date: new Date().toISOString().slice(0, 10),
     fileName: "",
     fileData: "",
@@ -882,8 +884,9 @@ return;
     fileType: "",
   });
 
-  setShowForm(false);
-setSuccessMessage(true);
+    setShowForm(false);
+setSuccessMessage("Document ajouté avec succès");
+
 };
 
 
@@ -1100,7 +1103,7 @@ if (!isLoggedIn) {
 {successMessage && (
   <div className="success-toast" role="status">
     <div className="success-toast-icon">✓</div>
-    <strong>Document ajouté avec succès</strong>
+    <strong>{successMessage}</strong>
   </div>
 )}
 
@@ -1414,16 +1417,19 @@ category.name === "Achat" ? "🛒" : "📁"}
                   
                   <p>Consultez et gérez les IT et les NS par service.</p>
                 </div>
-                <button className="primary-button" onClick={() => setShowForm(!showForm)}>
-                  + Ajouter un document
-                </button>
-                <button
-  className="primary-button"
-  type="button"
-  onClick={() => setShowBulkImport(true)}
->
-  Importer un dossier complet
-</button>
+                <div className="library-action-buttons">
+                  <button className="primary-button" onClick={() => setShowForm(!showForm)}>
+                    + Ajouter un document
+                  </button>
+
+                  <button
+                    className="primary-button"
+                    type="button"
+                    onClick={() => setShowBulkImport(true)}
+                  >
+                    Importer un dossier complet
+                  </button>
+                </div>
               </div>
 
               
@@ -1548,7 +1554,8 @@ category.name === "Achat" ? "🛒" : "📁"}
     }}
   >
     <div
-      className="document-form modal-form"
+      className="document-form modal-form bulk-import-modal"
+    
       onClick={(e) => e.stopPropagation()}
     >
       <div className="modal-title">
@@ -1558,13 +1565,14 @@ category.name === "Achat" ? "🛒" : "📁"}
           <p>Sélectionnez le dossier principal « Documents COALA ».</p>
         </div>
         <button
-          type="button"
-          className="secondary-button"
-          onClick={closeBulkImport}
-          disabled={isBulkImporting}
-        >
-          Fermer
-        </button>
+  type="button"
+  className="primary-button bulk-close-button"
+  onClick={closeBulkImport}
+  disabled={isBulkImporting}
+  aria-label="Fermer"
+>
+  ×
+</button>
       </div>
 
       <label>
