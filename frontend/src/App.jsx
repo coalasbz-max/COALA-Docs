@@ -1044,14 +1044,14 @@ if (!isLoggedIn) {
   }}
 >
  <span className="service-icon">
-  {category.name === "TSCE" ? "🏢" :
+  {category.name === "TSCE" ? "🛠️" :
 category.name === "Recouvrement et contentieux" ? "⚖️" :
 category.name === "Amélioration, productivité et innovation" ? "💡" :
 category.name === "Production" ? "🏭" :
 category.name === "Maintenance et Sécurité" ? "🔧" :
 category.name === "Informatique" ? "💻" :
 category.name === "Finance" ? "💰" :
-category.name === "Commercial" ? "🤝" :
+category.name === "Commercial" ? "🛍️" :
 category.name === "Bureau d'Etudes et Qualité" ? "📐" :
 category.name === "Administratif, Juridique et QSE" ? "📋" :
 category.name === "Achat" ? "🛒" : "📁"}
