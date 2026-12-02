@@ -30,6 +30,7 @@ const [isLoadingRecentViews, setIsLoadingRecentViews] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
 const [bulkFiles, setBulkFiles] = useState([]);
+const [bulkInputKey, setBulkInputKey] = useState(0);
 const [isBulkImporting, setIsBulkImporting] = useState(false);
 const [bulkProgress, setBulkProgress] = useState(0);
 const [bulkResults, setBulkResults] = useState([]);
@@ -500,6 +501,17 @@ const handleUpdateUser = async () => {
   } finally {
     setIsUpdatingUser(false);
   }
+};
+const resetBulkSelection = () => {
+  setBulkFiles([]);
+  setBulkResults([]);
+  setBulkProgress(0);
+  setBulkInputKey((previous) => previous + 1);
+};
+const closeBulkImport = () => {
+  if (isBulkImporting) return;
+  resetBulkSelection();
+  setShowBulkImport(false);
 };
  const handleBulkFolderSelection = (event) => {
   const files = Array.from(event.target.files || []);
@@ -1532,7 +1544,7 @@ category.name === "Achat" ? "🛒" : "📁"}
   <div
     className="modal-overlay"
     onClick={() => {
-      if (!isBulkImporting) setShowBulkImport(false);
+      if (!isBulkImporting) closeBulkImport();
     }}
   >
     <div
@@ -1548,7 +1560,7 @@ category.name === "Achat" ? "🛒" : "📁"}
         <button
           type="button"
           className="secondary-button"
-          onClick={() => setShowBulkImport(false)}
+          onClick={closeBulkImport}
           disabled={isBulkImporting}
         >
           Fermer
@@ -1558,6 +1570,7 @@ category.name === "Achat" ? "🛒" : "📁"}
       <label>
         Sélectionner le dossier
         <input
+        key={bulkInputKey}
           type="file"
           webkitdirectory=""
           directory=""
@@ -1568,6 +1581,14 @@ category.name === "Achat" ? "🛒" : "📁"}
       </label>
 
       <p>{bulkFiles.length} fichier(s) PDF ou Word détecté(s).</p>
+      <button
+  type="button"
+  className="secondary-button"
+  onClick={resetBulkSelection}
+  disabled={bulkFiles.length === 0 || isBulkImporting}
+>
+  Annuler la sélection
+</button>
 
       <button
         type="button"
