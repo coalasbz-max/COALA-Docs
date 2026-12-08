@@ -2923,6 +2923,7 @@ background-color: #ffffff;
 /* Derniers documents ajoutés */
 .latest-documents {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
   gap: 10px;
   margin-top: 18px;
