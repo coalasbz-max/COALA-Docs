@@ -1086,9 +1086,9 @@ const confirmDeleteDocument = async () => {
   const totalIT = documents.filter((doc) => doc.type === "IT").length;
   const totalNS = documents.filter((doc) => doc.type === "NS").length;
 
-  console.log("DOCUMENTS CHARGÉS :", documents.length, documents);
+
 const latestDocuments = [...documents].slice(0, 5);
-console.log("DERNIERS DOCUMENTS :", latestDocuments);
+
 
   const menu = [
   { id: "dashboard", icon: "⌂", label: "Tableau de bord" },
