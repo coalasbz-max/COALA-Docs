@@ -59,6 +59,34 @@ export const api = {
       );
     }
 
-    return result;
+       return result;
+  },
+
+  async previewDocumentPdf(documentId, accessToken) {
+    const response = await fetch(`${API_URL}/documents/preview-pdf`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        document_id: documentId,
+      }),
+    });
+
+    if (!response.ok) {
+      let message = "Impossible de convertir le document Word en PDF.";
+
+      try {
+        const result = await response.json();
+        message = result.detail || message;
+      } catch {
+        // Conserver le message par défaut.
+      }
+
+      throw new Error(message);
+    }
+
+    return await response.blob();
   },
 };

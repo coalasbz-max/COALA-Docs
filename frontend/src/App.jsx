@@ -1,6 +1,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./supabase";
+import mammoth from "mammoth/mammoth.browser";
+import { toMarkdown as docToMarkdown } from "@mdgate/doc";
+import DOMPurify from "dompurify";
+import { marked } from "marked";
 import { api } from "./api";
 import "./App.css";
 
@@ -85,7 +89,7 @@ useEffect(() => {
 
   return () => clearTimeout(timer);
 }, [deleteMessage]);
-  
+
 const [recentlyViewed, setRecentlyViewed] = useState(() => {
   try {
     return JSON.parse(
@@ -110,6 +114,77 @@ const [recentlyViewed, setRecentlyViewed] = useState(() => {
 });
 
 const [previewDoc, setPreviewDoc] = useState(null);
+const [wordHtml, setWordHtml] = useState("");
+const [isWordLoading, setIsWordLoading] = useState(false);
+const [wordError, setWordError] = useState("");
+
+
+useEffect(() => {
+  if (!previewDoc) {
+    setWordHtml("");
+    setWordError("");
+    return;
+  }
+
+  const fileName =
+    previewDoc.file_path || previewDoc.fileName || previewDoc.title || "";
+  const extension = fileName.split("?")[0].split(".").pop().toLowerCase();
+
+  if (!["doc", "docx"].includes(extension)) {
+    setWordHtml("");
+    setWordError("");
+    return;
+  }
+
+  let active = true;
+
+  const loadWordDocument = async () => {
+    setIsWordLoading(true);
+    setWordError("");
+    setWordHtml("");
+
+    try {
+      const response = await fetch(previewDoc.fileData);
+
+      if (!response.ok) {
+        throw new Error("Impossible de récupérer le document.");
+      }
+
+      const arrayBuffer = await response.arrayBuffer();
+
+      let html = "";
+
+      if (extension === "docx") {
+        const result = await mammoth.convertToHtml({ arrayBuffer });
+        html = result.value;
+      } else {
+        const bytes = new Uint8Array(arrayBuffer);
+        const markdown = await docToMarkdown(bytes);
+        html = await marked.parse(markdown);
+      }
+
+      if (active) {
+        setWordHtml(DOMPurify.sanitize(html));
+      }
+    } catch (error) {
+      console.error("Erreur lecture Word :", error);
+      if (active) {
+        setWordError("Impossible de lire ce document Word.");
+      }
+    } finally {
+      if (active) {
+        setIsWordLoading(false);
+      }
+    }
+  };
+
+  loadWordDocument();
+
+  return () => {
+    active = false;
+  };
+}, [previewDoc]);
+
 const [editingDocument, setEditingDocument] = useState(null);
 const [documentToDelete, setDocumentToDelete] = useState(null);
 const [editDocumentForm, setEditDocumentForm] = useState({
@@ -120,7 +195,7 @@ const [editDocumentForm, setEditDocumentForm] = useState({
   date: "",
 });
 
-  
+
 useEffect(() => {
   const loadDocuments = async () => {
     if (!isLoggedIn) {
@@ -243,7 +318,7 @@ useEffect(() => {
       if (error) throw error;
 
       loadedCategories = data || [];
-    } 
+    }
     // Utilisateur Service
     else {
       const { data, error } = await supabase
@@ -359,11 +434,11 @@ useEffect(() => {
     });
   }, [documents, search, typeFilter, categoryFilter]);
 
- 
+
 const handleLogin = async (event) => {
   event.preventDefault();
   setLoginError("");
-  
+
 
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
@@ -817,9 +892,9 @@ const safeFileName = form.file.name.replace(
   }
 
   // 5. Enregistrer les informations dans la table documents
-  
+
   const { data: savedDocument, error: insertError } =
-  
+
     await supabase
       .from("documents")
       .insert({
@@ -844,7 +919,7 @@ const safeFileName = form.file.name.replace(
   insertError.message +
   "\nRéférence générée : " +
   reference
-  
+
 );
 return;
   }
@@ -1024,7 +1099,7 @@ const confirmDeleteDocument = async () => {
 ];
 
   const currentPage = menu.find((item) => item.id === page)?.label || "COALA DOCS";
-  
+
 if (!isLoggedIn) {
   return (
     <div className="login-page">
@@ -1097,7 +1172,7 @@ if (!isLoggedIn) {
   );
 }
   return (
-    
+
     <div className="app-layout">
      {/* Notification après ajout */}
 {successMessage && (
@@ -1230,11 +1305,11 @@ if (!isLoggedIn) {
                 <div className="welcome-decoration">▤</div>
               </div>
 
-              
+
 
               <div className="section-heading">
                 <div>
-            
+
                   <p>Les indicateurs de votre bibliothèque documentaire</p>
                 </div>
               </div>
@@ -1268,11 +1343,11 @@ if (!isLoggedIn) {
                 </div>
               </div>
 
-              
+
 {/* Accès rapide par service */}
 <div className="section-heading">
   <div>
-    
+
     <p>Consultez les documents classés par service</p>
   </div>
 </div>
@@ -1351,56 +1426,78 @@ category.name === "Achat" ? "🛒" : "📁"}
             : ""}
         </div>
 
-        <button
-          className="latest-view-button"
-          title="Consulter le document"
-          onClick={async () => {
-            const { data, error } = await supabase.storage
-              .from("coala-documents")
-              .createSignedUrl(doc.file_path, 3600);
+       
+<button
+  className="latest-view-button"
+  title="Consulter le document"
+  onClick={async () => {
+    try {
+      const extension = doc.file_path.split(".").pop().toLowerCase();
+      let fileData;
+      let fileType;
 
-            if (error) {
-              alert("Impossible d'ouvrir le document : " + error.message);
-              return;
-            }
+      if (["doc", "docx"].includes(extension)) {
+        const { data: sessionData, error: sessionError } =
+          await supabase.auth.getSession();
 
-            const extension = doc.title.split(".").pop().toLowerCase();
+        if (sessionError || !sessionData.session) {
+          throw new Error("Session expirée. Veuillez vous reconnecter.");
+        }
 
-            const fileType =
-              extension === "pdf"
-                ? "application/pdf"
-                : ["jpg", "jpeg", "png"].includes(extension)
-                ? extension === "jpg"
-                  ? "image/jpeg"
-                  : `image/${extension}`
-                : "";
+        const pdfBlob = await api.previewDocumentPdf(
+          doc.id,
+          sessionData.session.access_token
+        );
 
-            setPreviewDoc({
-              ...doc,
-              fileData: data.signedUrl,
-              fileType,
-            });
+        fileData = URL.createObjectURL(pdfBlob);
+        fileType = "application/pdf";
+      } else {
+        const { data, error } = await supabase.storage
+          .from("coala-documents")
+          .createSignedUrl(doc.file_path, 3600);
 
-            const { error: viewError } = await supabase
-  .from("document_views")
-  .upsert(
-    {
-      document_id: doc.id,
-      user_id: currentUser.id,
-      viewed_at: new Date().toISOString(),
-    },
-    {
-      onConflict: "document_id,user_id",
+        if (error) throw new Error(error.message);
+
+        fileData = data.signedUrl;
+        fileType =
+          extension === "pdf"
+            ? "application/pdf"
+            : ["jpg", "jpeg", "png"].includes(extension)
+            ? extension === "jpg"
+              ? "image/jpeg"
+              : `image/${extension}`
+            : "";
+      }
+
+      setPreviewDoc({
+        ...doc,
+        fileData,
+        fileType,
+      });
+
+      const { error: viewError } = await supabase
+        .from("document_views")
+        .upsert(
+          {
+            document_id: doc.id,
+            user_id: currentUser.id,
+            viewed_at: new Date().toISOString(),
+          },
+          { onConflict: "document_id,user_id" }
+        );
+
+      if (viewError) {
+        console.error("Erreur consultation :", viewError.message);
+      }
+    } catch (error) {
+      console.error("Erreur ouverture document :", error);
+      alert("Impossible d'ouvrir le document : " + error.message);
     }
-  );
+  }}
+>
+  👁
+</button>
 
-            if (viewError) {
-              console.error("Erreur consultation :", viewError.message);
-            }
-          }}
-        >
-          👁
-        </button>
       </div>
     ))
   )}
@@ -1411,10 +1508,10 @@ category.name === "Achat" ? "🛒" : "📁"}
           {page === "library" && (
             <>
               <div className="page-heading">
-                
+
                 <div>
                   <span className="eyebrow">DOCUMENTATION</span>
-                  
+
                   <p>Consultez et gérez les IT et les NS par service.</p>
                 </div>
                 <div className="library-action-buttons">
@@ -1432,9 +1529,9 @@ category.name === "Achat" ? "🛒" : "📁"}
                 </div>
               </div>
 
-              
+
 {showForm && (
-  
+
   <div
     className="modal-overlay"
     onClick={() => setShowForm(false)}
@@ -1555,7 +1652,7 @@ category.name === "Achat" ? "🛒" : "📁"}
   >
     <div
       className="document-form modal-form bulk-import-modal"
-    
+
       onClick={(e) => e.stopPropagation()}
     >
       <div className="modal-title">
@@ -1860,7 +1957,7 @@ category.name === "Achat" ? "🛒" : "📁"}
                           <th>Type</th>
                           <th>Service</th>
                           <th>Date</th>
-                          
+
                           <th style={{ width: "160px", textAlign: "center" }}>Actions</th>
                         </tr>
                       </thead>
@@ -1879,7 +1976,7 @@ category.name === "Achat" ? "🛒" : "📁"}
 >
   {doc.title}
 </strong>
-                              
+
                             </td>
                             <td>
                               <span className={`type-badge ${doc.type.toLowerCase()}`}>
@@ -1888,7 +1985,7 @@ category.name === "Achat" ? "🛒" : "📁"}
                             </td>
                             <td>{doc.category}</td>
                             <td>{doc.date}</td>
-                            
+
                             <td>
                               <div className="action-buttons">
                                 <button
@@ -1898,59 +1995,92 @@ category.name === "Achat" ? "🛒" : "📁"}
 >
   ✏️
 </button>
-    <button
-      className="eye-button"
-      title="Visualiser le document"
-      onClick={async () => {
-  const { data, error } = await supabase.storage
-    .from("coala-documents")
-    .createSignedUrl(doc.file_path, 3600);
+   <button
+  type="button"
+  className="eye-button"
+  title="Visualiser le document"
+  onClick={async () => {
+    console.log("CLIC SUR LE BOUTON ŒIL :", doc.title);
+    try  {
+    const extension = doc.file_path.split(".").pop().toLowerCase();
+    let fileData;
+    let fileType;
 
-  if (error) {
-    alert("Impossible d'ouvrir le document : " + error.message);
-    return;
-  }
+    if (["doc", "docx"].includes(extension)) {
+      // Récupérer la session utilisateur
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+        console.log("SESSION SUPABASE :", {
+  sessionExiste: !!sessionData.session,
+  erreur: sessionError?.message
+});
 
-  const extension = (doc.fileName || doc.title)
-    .split(".")
-    .pop()
-    .toLowerCase();
+      if (sessionError || !sessionData.session) {
+        throw new Error("Session expirée. Veuillez vous reconnecter.");
+      }
+console.log("APPEL BACKEND PDF :", doc.id);
 
-  const fileType =
-    extension === "pdf"
-      ? "application/pdf"
-      : ["jpg", "jpeg", "png"].includes(extension)
-      ? extension === "jpg" ? "image/jpeg" : `image/${extension}`
-      : "";
+// Convertir le document Word en PDF via le backend
+const pdfBlob = await api.previewDocumentPdf(
+  doc.id,
+  sessionData.session.access_token
+);
 
-  setPreviewDoc({
-    ...doc,
-    fileData: data.signedUrl,
-    fileType: fileType,
-  });
+console.log("PDF REÇU :", pdfBlob.size, "octets");
 
-    // Enregistrer la consultation dans Supabase
-  
-const { error: viewError } = await supabase
-  .from("document_views")
-  .upsert(
-    {
-      document_id: doc.id,
-      user_id: currentUser.id,
-      viewed_at: new Date().toISOString(),
-    },
-    {
-      onConflict: "document_id,user_id",
+      fileData = URL.createObjectURL(pdfBlob);
+      fileType = "application/pdf";
+    } else {
+      // Ouvrir normalement les PDF et les images
+      const { data, error } = await supabase.storage
+        .from("coala-documents")
+        .createSignedUrl(doc.file_path, 3600);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      fileData = data.signedUrl;
+
+      fileType =
+        extension === "pdf"
+          ? "application/pdf"
+          : ["jpg", "jpeg", "png"].includes(extension)
+          ? extension === "jpg"
+            ? "image/jpeg"
+            : `image/${extension}`
+          : "";
     }
-  );
-console.log("Document consulté :", doc.id);
-console.log("Erreur consultation :", viewError);
 
-  if (viewError) {
-    console.error(
-      "Erreur lors de l'enregistrement de la consultation :",
-      viewError.message
-    );
+    setPreviewDoc({
+      ...doc,
+      fileData,
+      fileType,
+    });
+
+    // Enregistrer la consultation
+    const { error: viewError } = await supabase
+      .from("document_views")
+      .upsert(
+        {
+          document_id: doc.id,
+          user_id: currentUser.id,
+          viewed_at: new Date().toISOString(),
+        },
+        {
+          onConflict: "document_id,user_id",
+        }
+      );
+
+    if (viewError) {
+      console.error(
+        "Erreur lors de l'enregistrement de la consultation :",
+        viewError.message
+      );
+    }
+  } catch (error) {
+    console.error("Erreur ouverture document :", error);
+    alert("Impossible d'ouvrir le document : " + error.message);
   }
 }}
     >
@@ -1987,7 +2117,7 @@ console.log("Erreur consultation :", viewError);
   </div>
 </div>
 
-    
+
 <div className="recent-views-table">
 
   {/* En-têtes des colonnes */}
@@ -2004,40 +2134,86 @@ console.log("Erreur consultation :", viewError);
     <div
       className="recent-view-item"
       key={view.id}
-      onClick={async () => {
-        const document = documents.find(
-          (doc) => doc.id === view.documents?.id
-        );
+     onClick={async () => {
+  try {
+    const document = documents.find(
+      (doc) => doc.id === view.documents?.id
+    );
 
-        if (!document) {
-          alert("Document introuvable ou inaccessible.");
-          return;
-        }
+    if (!document) {
+      throw new Error("Document introuvable ou inaccessible.");
+    }
 
-        const { data, error } = await supabase.storage
-          .from("coala-documents")
-          .createSignedUrl(document.file_path, 3600);
+    const extension = document.file_path
+      .split("?")[0]
+      .split(".")
+      .pop()
+      .toLowerCase();
 
-        if (error) {
-          alert("Impossible d'ouvrir le document : " + error.message);
-          return;
-        }
+    let fileData;
+    let fileType;
 
-        const extension = document.title.split(".").pop().toLowerCase();
+    if (["doc", "docx"].includes(extension)) {
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
 
-        const fileType =
-          extension === "pdf"
-            ? "application/pdf"
-            : ["jpg", "jpeg", "png"].includes(extension)
-            ? extension === "jpg" ? "image/jpeg" : `image/${extension}`
-            : "";
+      if (sessionError || !sessionData.session) {
+        throw new Error("Session expirée. Veuillez vous reconnecter.");
+      }
 
-        setPreviewDoc({
-          ...document,
-          fileData: data.signedUrl,
-          fileType,
-        });
-      }}
+      const pdfBlob = await api.previewDocumentPdf(
+        document.id,
+        sessionData.session.access_token
+      );
+
+      fileData = URL.createObjectURL(pdfBlob);
+      fileType = "application/pdf";
+    } else {
+      const { data, error } = await supabase.storage
+        .from("coala-documents")
+        .createSignedUrl(document.file_path, 3600);
+
+      if (error) throw new Error(error.message);
+
+      fileData = data.signedUrl;
+      fileType =
+        extension === "pdf"
+          ? "application/pdf"
+          : ["jpg", "jpeg", "png"].includes(extension)
+          ? extension === "jpg"
+            ? "image/jpeg"
+            : `image/${extension}`
+          : "";
+    }
+
+    setPreviewDoc({
+      ...document,
+      fileData,
+      fileType,
+    });
+
+    const { error: viewError } = await supabase
+      .from("document_views")
+      .upsert(
+        {
+          document_id: document.id,
+          user_id: currentUser.id,
+          viewed_at: new Date().toISOString(),
+        },
+        { onConflict: "document_id,user_id" }
+      );
+
+    if (viewError) {
+      console.error("Erreur mise à jour consultation :", viewError.message);
+    } else {
+      await loadRecentViews();
+    }
+
+  } catch (error) {
+    console.error("Erreur ouverture document récent :", error);
+    alert("Impossible d'ouvrir le document : " + error.message);
+  }
+}}
     >
       <span className="recent-document-name">
         {view.documents?.title || "Document indisponible"}
@@ -2063,7 +2239,7 @@ console.log("Erreur consultation :", viewError);
   </div>
 )}
 
-         
+
 {page === "users" && currentUser?.role === "admin" && (
   <div className="users-page">
     <div className="page-heading">
@@ -2081,7 +2257,7 @@ console.log("Erreur consultation :", viewError);
 </button>
     </div>
 
-    
+
 <div className="users-stats">
   <div className="stat-card">
     <span>Total utilisateurs</span>
@@ -2106,22 +2282,22 @@ console.log("Erreur consultation :", viewError);
 {showUserForm && (
   <div className="user-form-container">
     <div className="user-form-content">
-    
+
     <div className="user-form-header">
       <div>
         <h2>Ajouter un utilisateur</h2>
         <p>Créer un nouveau compte COALA DOCS</p>
       </div>
-    
+
       <button
         className="close-form-button"
         onClick={() => setShowUserForm(false)}
       >
         ✕
       </button>
-    
+
   </div>
-  
+
 <div className="user-form-fields">
   <label>
     Nom complet
@@ -2219,7 +2395,7 @@ console.log("Erreur consultation :", viewError);
     Annuler
   </button>
 
- 
+
 <button
   type="button"
   className="create-user-button"
@@ -2241,7 +2417,7 @@ console.log("Erreur consultation :", viewError);
         <span>Gestion des accès</span>
       </div>
 
-      
+
 {isLoadingUsers ? (
   <div className="empty-users">
     <p>Chargement des utilisateurs...</p>
@@ -2293,10 +2469,10 @@ console.log("Erreur consultation :", viewError);
   </div>
 )}
 
-   
+
     </div>
 
-    
+
 {selectedUser && (
   <div className="user-form-container">
     <div className="user-form-content">
@@ -2520,7 +2696,7 @@ console.log("Erreur consultation :", viewError);
             </div>
           )}
         </div>
-        
+
 {previewDoc && (
   <div className="preview-overlay" onClick={() => setPreviewDoc(null)}>
     <div
@@ -2542,7 +2718,7 @@ console.log("Erreur consultation :", viewError);
             {previewDoc.reference} · {previewDoc.category}
           </small>
         </div>
-        
+
 <div className="preview-actions">
   <button
     className="preview-expand"
@@ -2565,34 +2741,37 @@ console.log("Erreur consultation :", viewError);
 
       </div>
 
-      <div className="preview-content">
-        {previewDoc.fileType?.startsWith("image/") ? (
-          <img
-            src={previewDoc.fileData}
-            alt={previewDoc.fileName}
-          />
-        ) : previewDoc.fileType === "application/pdf" ? (
-          <iframe
-            src={previewDoc.fileData}
-            title={previewDoc.fileName}
-          />
-        ) : (
-          <div className="preview-unavailable">
-            <p>L'aperçu de ce format n'est pas encore disponible.</p>
-            <a
-              href={previewDoc.fileData}
-              download={previewDoc.fileName}
-            >
-              Télécharger le document
-            </a>
-          </div>
-        )}
+     <div className="preview-content">
+  {previewDoc.fileType?.startsWith("image/") ? (
+    <img
+      src={previewDoc.fileData}
+      alt={previewDoc.fileName || previewDoc.title}
+    />
+  ) : previewDoc.fileType === "application/pdf" ||
+    /\.(doc|docx)$/i.test(
+      previewDoc.file_path || previewDoc.fileName || previewDoc.title || ""
+    ) ? (
+    <iframe
+      src={previewDoc.fileData}
+      title={previewDoc.fileName || previewDoc.title}
+    />
+  ) : (
+    <div className="preview-unavailable">
+      <p>L'aperçu de ce format n'est pas encore disponible.</p>
+      <a
+        href={previewDoc.fileData}
+        download={previewDoc.fileName || previewDoc.title}
+      >
+        Télécharger le document
+      </a>
+    </div>
+  )}
+</div>
             </div>
 
-      
+
 
     </div>
-  </div>
 )}
 
       </main>
