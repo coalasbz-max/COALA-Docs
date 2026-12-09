@@ -2802,6 +2802,8 @@ background-color: #ffffff;
   width: 100%;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .recent-view-item {
@@ -2887,6 +2889,9 @@ background-color: #ffffff;
   align-items: stretch;
   text-align: left;
   padding-top: 25px;
+  box-sizing: border-box;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* En-tête */
