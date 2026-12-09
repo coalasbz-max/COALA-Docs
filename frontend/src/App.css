@@ -1394,14 +1394,34 @@ button {
 
 
 
+/* Défilement indépendant des documents récemment consultés */
 .recent-documents-list {
-  flex: 0 0 100px;
-height: 100px;
-min-height: 150px;
-  max-height: none;
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+  max-height: 520px;
   overflow-y: auto;
   overflow-x: hidden;
   box-sizing: border-box;
+}
+
+/* Style de la barre de défilement */
+.recent-documents-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.recent-documents-list::-webkit-scrollbar-track {
+  background: #f1f4f2;
+  border-radius: 10px;
+}
+
+.recent-documents-list::-webkit-scrollbar-thumb {
+  background: #b8c9c1;
+  border-radius: 10px;
+}
+
+.recent-documents-list::-webkit-scrollbar-thumb:hover {
+  background: #04667b;
 }
 
 .section-heading p {

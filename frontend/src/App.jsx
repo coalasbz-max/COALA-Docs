@@ -273,7 +273,7 @@ const loadRecentViews = async () => {
 
   const { data, error } = await query
     .order("viewed_at", { ascending: false })
-    .limit(20);
+    .limit(8);
 
   if (error) {
     console.error("Erreur chargement historique :", error);
@@ -2130,7 +2130,7 @@ console.log("PDF REÇU :", pdfBlob.size, "octets");
     <span>Date</span>
     <span></span>
   </div>
-
+  <div className="recent-documents-list">
   {/* Lignes des consultations */}
   {recentViews.map((view) => (
     <div
@@ -2236,7 +2236,7 @@ console.log("PDF REÇU :", pdfBlob.size, "octets");
       <span className="recent-view-arrow">→</span>
     </div>
   ))}
-
+ </div>
     </div>
   </div>
 )}
