@@ -1202,14 +1202,16 @@ overflow: hidden;
 .preview-content {
   flex: 1;
   min-height: 0;
+  min-width: 0;
   background: #f3f5f6;
   display: flex;
-  justify-content: center;
-  align-items: center;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
   overflow: auto;
 }
 
-.preview-content img {
+.preview-content img:not(.preview-zoom-image) {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
@@ -1218,6 +1220,7 @@ overflow: hidden;
 .preview-content iframe {
   width: 100%;
   height: 100%;
+  min-height: 0;
   border: none;
   background: white;
 }
@@ -3501,4 +3504,71 @@ justify-content: center;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+/* Barre de zoom des images dans la prévisualisation */
+.preview-image-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px;
+  background: #f2f8f7;
+  border-bottom: 1px solid #dcebe7;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.preview-zoom-button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #cbdedb;
+  border-radius: 7px;
+  background: white;
+  color: #075b68;
+  font-size: 22px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.preview-zoom-button:hover:not(:disabled) {
+  background: #075b68;
+  color: white;
+}
+
+.preview-zoom-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.preview-zoom-percentage {
+  min-width: 65px;
+  border: none;
+  background: transparent;
+  color: #075b68;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.preview-image-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: auto;
+}
+
+.preview-zoom-image {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform-origin: center top;
+  transition: transform 0.2s ease;
 }

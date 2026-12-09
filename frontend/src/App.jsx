@@ -114,6 +114,7 @@ const [recentlyViewed, setRecentlyViewed] = useState(() => {
 });
 
 const [previewDoc, setPreviewDoc] = useState(null);
+const [imageZoom, setImageZoom] = useState(100);
 const [wordHtml, setWordHtml] = useState("");
 const [isWordLoading, setIsWordLoading] = useState(false);
 const [wordError, setWordError] = useState("");
@@ -2700,7 +2701,14 @@ console.log("PDF REÇU :", pdfBlob.size, "octets");
         </div>
 
 {previewDoc && (
-  <div className="preview-overlay" onClick={() => setPreviewDoc(null)}>
+  <div
+  className="preview-overlay"
+  onClick={() => {
+    setPreviewDoc(null);
+    setImageZoom(100);
+    setIsPreviewExpanded(false);
+  }}
+>
     <div
   className={isPreviewExpanded ? "preview-modal preview-modal-expanded" : "preview-modal"}
   onClick={(e) => e.stopPropagation()}
@@ -2732,23 +2740,69 @@ console.log("PDF REÇU :", pdfBlob.size, "octets");
   </button>
 
   <button
-    className="preview-close"
-    type="button"
-    onClick={() => setPreviewDoc(null)}
-    title="Fermer"
-  >
-    ✕
-  </button>
+  className="preview-close"
+  type="button"
+  onClick={() => {
+    setPreviewDoc(null);
+    setImageZoom(100);
+    setIsPreviewExpanded(false);
+  }}
+  title="Fermer"
+>
+  ✕
+</button>
 </div>
 
       </div>
 
-     <div className="preview-content">
+     
+<div className="preview-content">
   {previewDoc.fileType?.startsWith("image/") ? (
-    <img
-      src={previewDoc.fileData}
-      alt={previewDoc.fileName || previewDoc.title}
-    />
+    <>
+      <div className="preview-image-toolbar">
+        <button
+          type="button"
+          className="preview-zoom-button"
+          onClick={() =>
+            setImageZoom((zoom) => Math.max(25, zoom - 25))
+          }
+          disabled={imageZoom <= 25}
+        >
+          −
+        </button>
+
+        <button
+          type="button"
+          className="preview-zoom-percentage"
+          onClick={() => setImageZoom(100)}
+          title="Réinitialiser le zoom"
+        >
+          {imageZoom} %
+        </button>
+
+        <button
+          type="button"
+          className="preview-zoom-button"
+          onClick={() =>
+            setImageZoom((zoom) => Math.min(300, zoom + 25))
+          }
+          disabled={imageZoom >= 300}
+        >
+          +
+        </button>
+      </div>
+
+     <div className="preview-image-stage">
+  <img
+    className="preview-zoom-image"
+    src={previewDoc.fileData}
+    alt={previewDoc.fileName || previewDoc.title}
+    style={{
+      transform: `scale(${imageZoom / 100})`,
+    }}
+  />
+</div>
+    </>
   ) : previewDoc.fileType === "application/pdf" ||
     /\.(doc|docx)$/i.test(
       previewDoc.file_path || previewDoc.fileName || previewDoc.title || ""
@@ -2769,6 +2823,7 @@ console.log("PDF REÇU :", pdfBlob.size, "octets");
     </div>
   )}
 </div>
+
             </div>
 
 
