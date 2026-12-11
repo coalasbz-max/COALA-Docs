@@ -2957,7 +2957,7 @@ background-color: #ffffff;
   flex-direction: column;
   gap: 10px;
   margin-top: 18px;
-  max-height: 340px;
+  max-height: 255px;
   overflow-y: auto;
   padding-right: 8px;
 }
@@ -3571,4 +3571,27 @@ justify-content: center;
   object-fit: contain;
   transform-origin: center top;
   transition: transform 0.2s ease;
+}
+/* Mise en valeur de la carte Finance */
+.service-card.finance-service-card {
+  min-height: 94px;
+  padding: 12px 16px;
+}
+
+.service-card.finance-service-card .service-icon {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  font-size: 24px;
+}
+
+.service-card.finance-service-card .service-name {
+  font-size: 19px;
+}
+
+@media (max-width: 650px) {
+  .service-card.finance-service-card {
+    min-height: 108px;
+    padding: 15px;
+  }
 }

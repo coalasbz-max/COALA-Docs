@@ -1510,27 +1510,31 @@ category.name === "Achat" ? "🛒" : "📁"}
 
           {page === "library" && (
             <>
-              <div className="page-heading">
+          <div className="page-heading">
+  <div>
+    <span className="eyebrow">DOCUMENTATION</span>
+    <p>Consultez et gérez les IT et les NS par service.</p>
+  </div>
 
-                <div>
-                  <span className="eyebrow">DOCUMENTATION</span>
+  {currentUser?.role === "admin" && (
+    <div className="library-action-buttons">
+      <button
+        className="primary-button"
+        onClick={() => setShowForm(!showForm)}
+      >
+        + Ajouter un document
+      </button>
 
-                  <p>Consultez et gérez les IT et les NS par service.</p>
-                </div>
-                <div className="library-action-buttons">
-                  <button className="primary-button" onClick={() => setShowForm(!showForm)}>
-                    + Ajouter un document
-                  </button>
-
-                  <button
-                    className="primary-button"
-                    type="button"
-                    onClick={() => setShowBulkImport(true)}
-                  >
-                    Importer un dossier complet
-                  </button>
-                </div>
-              </div>
+      <button
+        className="primary-button"
+        type="button"
+        onClick={() => setShowBulkImport(true)}
+      >
+        Importer un dossier complet
+      </button>
+    </div>
+  )}
+</div>
 
 
 {showForm && (
@@ -1991,13 +1995,15 @@ category.name === "Achat" ? "🛒" : "📁"}
 
                             <td>
                               <div className="action-buttons">
-                                <button
-  className="edit-button"
-  title="Modifier les informations du document"
-  onClick={() => openEditDocument(doc)}
->
-  ✏️
-</button>
+{currentUser?.role === "admin" && (
+  <button
+    className="edit-button"
+    title="Modifier les informations du document"
+    onClick={() => openEditDocument(doc)}
+  >
+    ✏️
+  </button>
+)}
    <button
   type="button"
   className="eye-button"
@@ -2090,13 +2096,15 @@ console.log("PDF REÇU :", pdfBlob.size, "octets");
       👁
     </button>
 
-    <button
-  className="delete-button"
-  title="Supprimer le document"
-  onClick={() => deleteDocument(doc.id)}
->
-   Supprimer
-</button>
+    {currentUser?.role === "admin" && (
+  <button
+    className="delete-button"
+    title="Supprimer le document"
+    onClick={() => deleteDocument(doc.id)}
+  >
+    Supprimer
+  </button>
+)}
   </div>
                             </td>
                           </tr>
