@@ -1624,9 +1624,10 @@ category.name === "Achat" ? "🛒" : "📁"}
   </select>
 </label>
 
-        <label>
-          Date
+        <label className="publication-date-field">
+  Date
           <input
+          className="publication-date-input"
             type="date"
             value={form.date}
             onChange={(e) => setForm({ ...form, date: e.target.value })}
