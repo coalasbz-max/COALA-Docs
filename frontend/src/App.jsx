@@ -1317,36 +1317,34 @@ if (!isLoggedIn) {
                 </div>
               </div>
 
-              <div className="stats-grid">
-                <div className="stat-card">
-                  <div className="stat-icon total-icon">▤</div>
-                  <div>
-                    <span>Total des documents</span>
-                    <strong>{documents.length}</strong>
-                    <small>Documents enregistrés</small>
-                  </div>
-                </div>
+             <div className="stats-grid dashboard-stats-grid">
+  <div className="stat-card dashboard-stat-card">
+    <div className="stat-icon total-icon">▤</div>
+    <div className="dashboard-stat-info">
+      <span>Total des documents</span>
+      <strong>{documents.length}</strong>
+      <small>Documents enregistrés</small>
+    </div>
+  </div>
 
-                <div className="stat-card">
-                  <div className="stat-icon it-icon">IT</div>
-                  <div>
-                    <span>Instructions de travail</span>
-                    <strong>{totalIT}</strong>
-                    <small>Documents IT</small>
-                  </div>
-                </div>
+  <div className="stat-card dashboard-stat-card">
+    <div className="stat-icon it-icon">IT</div>
+    <div className="dashboard-stat-info">
+      <span>Instructions de travail</span>
+      <strong>{totalIT}</strong>
+      <small>Documents IT</small>
+    </div>
+  </div>
 
-                <div className="stat-card">
-                  <div className="stat-icon ns-icon">NS</div>
-                  <div>
-                    <span>Notes de service</span>
-                    <strong>{totalNS}</strong>
-                    <small>Documents NS</small>
-                  </div>
-                </div>
-              </div>
-
-
+  <div className="stat-card dashboard-stat-card">
+    <div className="stat-icon ns-icon">NS</div>
+    <div className="dashboard-stat-info">
+      <span>Notes de service</span>
+      <strong>{totalNS}</strong>
+      <small>Documents NS</small>
+    </div>
+  </div>
+</div>
 {/* Accès rapide par service */}
 <div className="section-heading">
   <div>
