@@ -267,10 +267,14 @@ const loadRecentViews = async () => {
       )
     `);
 
-  // Pour les comptes Service : uniquement leurs consultations
-  if (currentUser.role === "service") {
-    query = query.eq("user_id", currentUser.id);
+    // Historique personnel pour tous les comptes
+  if (!currentUser?.id) {
+    setRecentViews([]);
+    setIsLoadingRecentViews(false);
+    return;
   }
+
+  query = query.eq("user_id", currentUser.id);
 
   const { data, error } = await query
     .order("viewed_at", { ascending: false })
@@ -287,10 +291,10 @@ const loadRecentViews = async () => {
 };
 
 useEffect(() => {
-  if (isLoggedIn && page === "recent") {
+  if (isLoggedIn && currentUser?.id && page === "recent") {
     loadRecentViews();
   }
-}, [isLoggedIn, page]);
+}, [isLoggedIn, page, currentUser?.id]);
 useEffect(() => {
   let cancelled = false;
 

@@ -3569,7 +3569,7 @@ justify-content: center;
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  transform-origin: center top;
+  transform-origin: left top;
   transition: transform 0.2s ease;
 }
 /* Agrandissement des cartes pour tous les services */
