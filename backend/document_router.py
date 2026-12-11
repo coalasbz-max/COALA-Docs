@@ -1,18 +1,15 @@
-
 import os
 import tempfile
-
-from fastapi import APIRouter, UploadFile, File, HTTPException
+import subprocess
+import shutil
+from starlette.background import BackgroundTask
+from fastapi import APIRouter, HTTPException, Depends
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from document_reader import (
-    extract_text_from_pdf,
-    extract_text_from_image
-)
-from document_search import (
-    add_document_to_index,
-    search_document_index
-)
+from supabase_client import supabase
+from security import get_current_user, get_accessible_category_ids
+
 
 router = APIRouter(
     prefix="/documents",
@@ -20,94 +17,142 @@ router = APIRouter(
 )
 
 
-@router.post("/extract-text")
-async def extract_document_text(file: UploadFile = File(...)):
+class IndexRequest(BaseModel):
+    document_id: str
 
-    allowed_extensions = {
-        ".pdf", ".jpg", ".jpeg", ".png"
-    }
 
-    extension = os.path.splitext(file.filename)[1].lower()
+@router.post("/preview-pdf")
+def preview_document_pdf(
+    request: IndexRequest,
+    current=Depends(get_current_user)
+):
+    """Convertit un document Word en PDF après vérification des droits."""
 
-    if extension not in allowed_extensions:
-        raise HTTPException(
-            status_code=400,
-            detail="Format non pris en charge. Utilisez PDF, JPG ou PNG."
-        )
-
-    content = await file.read()
-
-    if not content:
-        raise HTTPException(
-            status_code=400,
-            detail="Le fichier est vide."
-        )
-
-    if len(content) > 20 * 1024 * 1024:
-        raise HTTPException(
-            status_code=400,
-            detail="Le fichier dépasse la limite de 20 Mo."
-        )
-
-        temp_path = None
-
+    # Récupérer le document
     try:
-        with tempfile.NamedTemporaryFile(
-            delete=False,
-            suffix=extension
-        ) as temp_file:
-            temp_file.write(content)
-            temp_path = temp_file.name
-
-        if extension == ".pdf":
-            extracted_text = extract_text_from_pdf(temp_path)
-        else:
-            extracted_text = extract_text_from_image(temp_path)
-
-        passages_count = add_document_to_index(
-            temp_path,
-            file.filename
+        response = (
+            supabase.table("documents")
+            .select("id, title, file_path, category_id")
+            .eq("id", request.document_id)
+            .execute()
         )
 
-        return {
-            "filename": file.filename,
-            "language_support": ["fra", "eng", "ara"],
-            "extracted_text": extracted_text,
-            "indexed_passages": passages_count,
-            "success": True
-        }
+        documents = response.data or []
 
-    except Exception as error:
+        if not documents:
+            raise HTTPException(
+                status_code=404,
+                detail="Document introuvable."
+            )
+
+        document = documents[0]
+
+    except HTTPException:
+        raise
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail="Erreur pendant la lecture du document."
+            detail="Impossible de récupérer le document."
         )
 
-    finally:
-        if temp_path and os.path.exists(temp_path):
-            os.remove(temp_path)
-        await file.close()
+    # Vérifier les droits d'accès à la catégorie
+    allowed_categories = get_accessible_category_ids(current)
 
-class SearchRequest(BaseModel):
-    question: str
+    if document["category_id"] not in allowed_categories:
+        raise HTTPException(
+            status_code=403,
+            detail="Vous n'avez pas accès à ce document."
+        )
 
+    file_path = document["file_path"]
+    extension = os.path.splitext(file_path)[1].lower()
 
-@router.post("/search")
-def search_documents(request: SearchRequest):
-
-    if not request.question.strip():
+    if extension not in {".doc", ".docx"}:
         raise HTTPException(
             status_code=400,
-            detail="Veuillez saisir une question."
+            detail="Seuls les fichiers Word peuvent être convertis."
         )
 
-    results = search_document_index(
-        request.question,
-        top_k=3
-    )
+    temp_dir = tempfile.mkdtemp(prefix="coala_preview_")
 
-    return {
-        "question": request.question,
-        "results": results,
-        "success": True
-    }
+    try:
+        # Télécharger le fichier original
+        file_content = (
+            supabase.storage
+            .from_("coala-documents")
+            .download(file_path)
+        )
+
+        if not file_content:
+            raise HTTPException(
+                status_code=400,
+                detail="Le fichier Word est vide."
+            )
+
+        if len(file_content) > 20 * 1024 * 1024:
+            raise HTTPException(
+                status_code=400,
+                detail="Le fichier dépasse la limite de 20 Mo."
+            )
+
+        # Préparer le fichier temporaire
+        input_name = "document" + extension
+        input_path = os.path.join(temp_dir, input_name)
+
+        with open(input_path, "wb") as file:
+            file.write(file_content)
+
+                # Conversion Word vers PDF avec LibreOffice
+        lo_profile = os.path.join(temp_dir, "lo_profile")
+
+        subprocess.run(
+            [
+                "libreoffice",
+                f"-env:UserInstallation=file://{lo_profile}",
+                "--headless",
+                "--convert-to",
+                "pdf",
+                "--outdir",
+                temp_dir,
+                input_path
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=120
+        )
+        pdf_path = os.path.join(temp_dir, "document.pdf")
+
+        if not os.path.exists(pdf_path):
+            raise HTTPException(
+                status_code=500,
+                detail="La conversion PDF n'a pas abouti."
+            )
+
+        return FileResponse(
+            pdf_path,
+            media_type="application/pdf",
+            filename="document.pdf",
+            background=BackgroundTask(
+                shutil.rmtree,
+                temp_dir,
+                ignore_errors=True
+            )
+        )
+
+    except HTTPException:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise
+    except subprocess.TimeoutExpired:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise HTTPException(
+            status_code=504,
+            detail="La conversion du document a dépassé le délai autorisé."
+        )
+    except Exception as e:
+        print("ERREUR CONVERSION WORD :", repr(e))
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise HTTPException(
+            status_code=500,
+            detail="Impossible de convertir le document Word en PDF."
+        )

@@ -8,5 +8,3 @@ pymupdf
 pytesseract
 Pillow
 python-multipart
-sentence-transformers
-scikit-learn
