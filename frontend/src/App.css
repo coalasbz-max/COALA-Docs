@@ -3718,3 +3718,60 @@ justify-content: center;
     height: 1px;
   }
 }
+/* Style des lignes de la liste des utilisateurs */
+.users-list .users-table {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.users-list .users-table table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+}
+
+/* Chaque compte ressemble à une ligne de document consulté */
+.users-list .users-table tbody tr.user-row-clickable {
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.users-list .users-table tbody tr.user-row-clickable td {
+  background: #f2f8f7;
+  border-top: 1px solid #dcebe7;
+  border-bottom: 1px solid #dcebe7;
+  padding: 16px 15px;
+  font-size: 13px;
+  color: #566570;
+}
+
+/* Coins arrondis à gauche */
+.users-list .users-table tbody tr.user-row-clickable td:first-child {
+  border-left: 1px solid #dcebe7;
+  border-radius: 9px 0 0 9px;
+  color: #263b40;
+  font-weight: 600;
+}
+
+/* Coins arrondis à droite */
+.users-list .users-table tbody tr.user-row-clickable td:last-child {
+  border-right: 1px solid #dcebe7;
+  border-radius: 0 9px 9px 0;
+}
+
+/* Effet au survol */
+.users-list .users-table tbody tr.user-row-clickable:hover td {
+  background: #e5f2ef;
+  border-color: #087b87;
+}
+
+.users-list .users-table tbody tr.user-row-clickable:hover {
+  filter: drop-shadow(0 3px 5px rgba(8, 123, 135, 0.10));
+}
+
+/* Adaptation du statut */
+.users-list .users-table .user-active,
+.users-list .users-table .user-inactive {
+  display: inline-block;
+}
