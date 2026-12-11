@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import mammoth from "mammoth/mammoth.browser";
 import { toMarkdown as docToMarkdown } from "@mdgate/doc";
@@ -115,6 +115,35 @@ const [recentlyViewed, setRecentlyViewed] = useState(() => {
 
 const [previewDoc, setPreviewDoc] = useState(null);
 const [imageZoom, setImageZoom] = useState(100);
+const previewImageStageRef = useRef(null);
+
+const centerPreviewImage = useCallback(() => {
+  const stage = previewImageStageRef.current;
+  const image = stage?.querySelector(".preview-zoom-image");
+
+  if (!stage || !image || !image.complete || !image.naturalWidth) {
+    return;
+  }
+
+  const baseWidth = image.offsetWidth;
+  const scaledWidth = baseWidth * (imageZoom / 100);
+
+  const needsHorizontalScroll = scaledWidth > stage.clientWidth;
+
+  image.style.transformOrigin = needsHorizontalScroll
+    ? "left top"
+    : "center top";
+
+  stage.scrollLeft = needsHorizontalScroll
+    ? Math.max(0, (scaledWidth - baseWidth) / 2)
+    : 0;
+}, [imageZoom]);
+
+useEffect(() => {
+  const frame = window.requestAnimationFrame(centerPreviewImage);
+
+  return () => window.cancelAnimationFrame(frame);
+}, [centerPreviewImage, previewDoc]);
 const [wordHtml, setWordHtml] = useState("");
 const [isWordLoading, setIsWordLoading] = useState(false);
 const [wordError, setWordError] = useState("");
@@ -2807,11 +2836,15 @@ console.log("PDF REÇU :", pdfBlob.size, "octets");
         </button>
       </div>
 
-     <div className="preview-image-stage">
+     <div
+  className="preview-image-stage"
+  ref={previewImageStageRef}
+>
   <img
     className="preview-zoom-image"
     src={previewDoc.fileData}
     alt={previewDoc.fileName || previewDoc.title}
+    onLoad={centerPreviewImage}
     style={{
       transform: `scale(${imageZoom / 100})`,
     }}
