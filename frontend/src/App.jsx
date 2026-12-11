@@ -1992,7 +1992,11 @@ category.name === "Achat" ? "🛒" : "📁"}
                               </span>
                             </td>
                             <td>{doc.category}</td>
-                            <td>{doc.date}</td>
+                            <td>
+  {doc.date
+    ? new Date(`${doc.date}T00:00:00`).toLocaleDateString("fr-FR")
+    : ""}
+</td>
 
                             <td>
                               <div className="action-buttons">

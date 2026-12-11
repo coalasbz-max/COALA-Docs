@@ -3608,3 +3608,11 @@ justify-content: center;
   padding: 11px 13px;
   box-sizing: border-box;
 }
+/* Colonne Date du tableau documentaire */
+.library-panel .table-wrapper th:nth-child(5),
+.library-panel .table-wrapper td:nth-child(5) {
+  width: 110px;
+  min-width: 110px;
+  white-space: nowrap;
+  text-align: center;
+}
