@@ -1098,7 +1098,7 @@ const latestDocuments = [...documents].slice(0, 5);
   ...(currentUser?.role === "admin"
     ? [{ id: "users", icon: "♙", label: "Utilisateurs et permissions" }]
     : []),
-  { id: "settings", icon: "⚙", label: "Paramètres" },
+
 ];
 
   const currentPage = menu.find((item) => item.id === page)?.label || "COALA DOCS";
